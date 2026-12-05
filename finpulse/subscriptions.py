@@ -30,16 +30,23 @@ def run(config, state, telegram, today):
     for s in config:
         try:
             if not s.get('active',True): continue
-            ident=s['id']; name=s['name']; cycle=s['cycle']; amount=money(s['amount']); anchor=date.fromisoformat(s['due'])
+            ident=s['id']; name=s['name']; cycle=s['cycle']; anchor=date.fromisoformat(s['due'])
+            reminder_only = s.get('reminder_only', False)
+            amount = Decimal(0) if reminder_only else money(s['amount'])
+            detail = 'Reminder only' if reminder_only else f'₹{amount:,.2f}'
             if cycle not in ('monthly','quarterly','yearly','once'): raise ValueError()
             annual += amount*{'monthly':12,'quarterly':4,'yearly':1,'once':0}[cycle]
             due=next_due(anchor,cycle,today)
             if due:
-                days=(due-today).days; upcoming.append((due,name,amount))
+                days=(due-today).days; upcoming.append((due,name,detail))
                 if days<=7:
                     band=0 if days==0 else 1 if days<=1 else 3 if days<=3 else 7
                     label='Trial ends' if s.get('trial') else 'Payment due'
-                    notify(state,telegram,key('renewal',ident,str(due),band),f'{label}: {name}\n₹{amount:,.2f} | {due:%d %b %Y}\n{days} day(s) remaining')
+                    if reminder_only:
+                        label = 'Reminder'
+                    notify(state,telegram,key('renewal',ident,str(due),band),f'{label}: {name}\n{detail} | {due:%d %b %Y}\n{days} day(s) remaining')
+            if reminder_only:
+                continue
             # Monitor optional provider price page with an explicit capture group. Never guesses a price.
             observed=amount; source='configured amount'
             if s.get('price_url') and s.get('price_pattern'):
@@ -57,6 +64,8 @@ def run(config, state, telegram, today):
             failures+=1
     # Monthly summary, sent on first successful run of a new month.
     lines=['Subscription overview',f'Estimated recurring annual cost: ₹{annual:,.2f}',f'Monthly equivalent: ₹{annual/12:,.2f}']
-    lines += [f'{d:%d %b}: {name} — ₹{amount:,.2f}' for d,name,amount in sorted(upcoming) if 0<=(d-today).days<=30]
+    if any(s.get('reminder_only') for s in config):
+        lines.append('Reminder-only entries are excluded from costs.')
+    lines += [f'{d:%d %b}: {name} — {detail}' for d,name,detail in sorted(upcoming) if 0<=(d-today).days<=30]
     if failures: raise RuntimeError('One or more subscription checks failed; review private configuration')
-    notify(state,telegram,key('subscriptions-month',today.strftime('%Y-%m')),'\n'.join(lines))
+    notify(state,telegram,key('subscriptions-month',today.strftime('%Y-%m'),config),'\n'.join(lines))

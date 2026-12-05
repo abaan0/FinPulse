@@ -3,7 +3,7 @@ import json
 import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from .core import State, Telegram
+from .core import State, Telegram, key
 from . import subscriptions, filings, expenses
 
 
@@ -32,6 +32,8 @@ def main():
         for name in selected:
             # Expenses/subscriptions run once per day, retry if the preceding run failed.
             k='daily:'+name+':'+now.date().isoformat()
+            if name == "subscriptions":
+                k += ":" + key(settings.get("subscriptions", []))
             try:
                 if name!='filings' and state.get(k): continue
                 if name == "filings" and not settings.get("watchlist"):
