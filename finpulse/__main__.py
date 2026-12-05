@@ -35,7 +35,9 @@ def main():
             if name == "subscriptions":
                 k += ":" + key(settings.get("subscriptions", []))
             try:
-                if name!='filings' and state.get(k): continue
+                if name != "filings" and state.get(k):
+                    print(name + ": already completed today")
+                    continue
                 if name == "filings" and not settings.get("watchlist"):
                     raise ValueError("Empty watchlist")
                 if name == "subscriptions" and not settings.get("subscriptions"):
