@@ -1,0 +1,11 @@
+{
+  "enabled": {"filings": true, "subscriptions": true, "expenses": true},
+  "watchlist": [
+    {"name": "Tata Consultancy Services", "symbol": "TCS", "bse_code": "532540", "aliases": ["Tata Consultancy Services Limited"]}
+  ],
+  "subscriptions": [
+    {"id": "example-sub", "name": "Example monthly service", "amount": 199, "cycle": "monthly", "due": "2027-01-31", "active": true},
+    {"id": "example-trial", "name": "Example trial", "amount": 0, "cycle": "once", "due": "2027-01-15", "trial": true, "active": true}
+  ],
+  "monthly_budgets": {}
+}
