@@ -14,6 +14,32 @@ class Bot:
     def send(self,*args): self.messages.append(args)
 
 class Tests(unittest.TestCase):
+    def test_live_dispatch_dates(self):
+        import json
+        from finpulse import __main__ as cli
+        settings = {
+            "enabled": dict(subscriptions=True, expenses=True, filings=True),
+            "subscriptions": [dict(id="sample", name="Sample", amount=5,
+                                   due="2026-12-06", cycle="monthly")],
+            "watchlist": [{"name": "Sample"}],
+        }
+        rows = [["Date", "Item", "Expenses", "Income", "Category"],
+                ["2026-12-05", "Sample", 1, 0, "Food"]]
+        with (
+            patch("sys.argv", ["finpulse"]),
+            patch.dict("os.environ", FINPULSE_CONFIG=json.dumps(settings)),
+            patch.object(cli, "Telegram", Bot),
+            patch.object(cli, "State", Memory),
+            patch.object(e, "read_sheet", return_value=rows),
+            patch.object(f, "run") as filings,
+        ):
+            self.assertEqual(cli.main(), 0)
+            self.assertIsInstance(filings.call_args.args[-1], datetime)
+
+    def test_nse_india_archive(self):
+        self.assertTrue(f.valid("https://nsearchives.nseindia.in/corporate/sample.pdf"))
+        self.assertFalse(f.valid("https://nsearchives.nseindia.in.evil.example/sample.pdf"))
+
     def test_month_end_anchor(self):
         d=date(2026,1,31)
         self.assertEqual(s.next_due(d,'monthly',date(2026,2,1)),date(2026,2,28))

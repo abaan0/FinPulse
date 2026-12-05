@@ -15,15 +15,30 @@ def main():
             tg.send('FinPulse v2.0 connection test successful.'); return 0
         settings=json.loads(os.environ.get('FINPULSE_CONFIG') or '{}')
         state=State(); now=datetime.now(ZoneInfo('Asia/Kolkata'))
-        tasks=[('filings',lambda:filings.run(settings.get('watchlist',[]),state,tg,now)),('subscriptions',lambda:subscriptions.run(settings.get('subscriptions',[]),state,tg,now)),('expenses',lambda:expenses.run(settings,state,tg,now))]
+        today = now.date()
+        tasks = {
+            "filings": lambda: filings.run(settings.get("watchlist", []), state, tg, now),
+            "subscriptions": lambda: subscriptions.run(settings.get("subscriptions", []), state, tg, today),
+            "expenses": lambda: expenses.run(settings, state, tg, today),
+        }
+        selected = [
+            name for name in tasks
+            if args.mode in ("all", name) and settings.get("enabled", {}).get(name) is True
+        ]
+        if not selected:
+            print("No selected feature enabled. Check FINPULSE_CONFIG.")
+            return 1
         failed=False
-        for name,fn in tasks:
-            if args.mode not in ('all',name) or not settings.get('enabled',{}).get(name,False): continue
+        for name in selected:
             # Expenses/subscriptions run once per day, retry if the preceding run failed.
             k='daily:'+name+':'+now.date().isoformat()
             try:
                 if name!='filings' and state.get(k): continue
-                fn()
+                if name == "filings" and not settings.get("watchlist"):
+                    raise ValueError("Empty watchlist")
+                if name == "subscriptions" and not settings.get("subscriptions"):
+                    raise ValueError("Empty subscriptions")
+                tasks[name]()
                 if name!='filings': state.set(k,True,3*86400)
                 print(name+': completed')
             except Exception as e:

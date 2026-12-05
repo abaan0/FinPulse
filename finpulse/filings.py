@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, urljoin
 from defusedxml import ElementTree as ET
 from .core import key, notify, public_get
 
-HOSTS={'nsearchives.nseindia.com','archives.nseindia.com','www.nseindia.com','www.nseindia.in','www.bseindia.com','bseindia.com','beta.bseindia.com'}
+HOSTS={'nsearchives.nseindia.in','nsearchives.nseindia.com','archives.nseindia.com','www.nseindia.com','www.nseindia.in','www.bseindia.com','bseindia.com','beta.bseindia.com'}
 FEEDS=[('NSE announcements','https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml'),('NSE results','https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml'),('BSE announcements','https://www.bseindia.com/data/xml/announcements.xml'),('BSE results','https://www.bseindia.com/Data/XML/FinancialResultsFeed.aspx')]
 RESULTS=re.compile(r'financial results?|quarterly results?|audited results?|unaudited results?|integrated filing.{0,10}financial|financial statements?',re.I)
 EVENTS=re.compile(r'dividend|buy.?back|stock split|sub.?division|bonus issue|merger|acquisition|annual report|investor presentation|earnings call|credit rating|board meeting|record date|demerger',re.I)
