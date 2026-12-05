@@ -84,11 +84,21 @@ def classify(item):
     return None
 
 
+def read_feed(source, url):
+    try:
+        return parse_feed(public_get(url, HOSTS), source, url)
+    except Exception:
+        if urlsplit(url).hostname != 'nsearchives.nseindia.com':
+            raise
+        alternate = urlsplit(url)._replace(netloc='nsearchives.nseindia.in').geturl()
+        return parse_feed(public_get(alternate, HOSTS), source, alternate)
+
+
 def run(watch,state,telegram,now):
     if not watch: return
     failures=0; successful=0
     for source,url in FEEDS:
-        try: items=parse_feed(public_get(url,HOSTS),source,url)
+        try: items=read_feed(source,url)
         except Exception:
             print(f'{source}: feed unavailable or invalid'); failures+=1; continue
         successful+=1
